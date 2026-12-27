@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
 export default defineConfig({
+  // Relative paths, so the same build runs at a domain root or under /demo/kaarwan/
+  base: './',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

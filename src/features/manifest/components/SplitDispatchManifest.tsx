@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, MessageCircle, Minus, Plus } from 'lucide-react';
-import { DEPARTURE_HUBS, DESTINATION_ROUTES, TRIP_ADDONS } from '@/features/travel/data/travelData';
+import { DEPARTURE_HUBS, DESTINATION_ROUTES } from '@/features/travel/data/travelData';
 import type { DepartureHub, DestinationRoute, HubLocation, TravelTier } from '@/features/travel/types/travel.types';
-import { haversineKm } from '@/features/globe/logic/geoMath';
+import { flightTime, isLocalTrip } from '@/features/travel/logic/flights';
+import { asset } from '@/lib/asset';
 import {
-  buildCorridorWhatsAppHref,
+  MONTHS,
+  addonsFor,
+  buildWhatsAppHref,
   calculateTripQuote,
   formatPKR,
   formatPKRShort,
+  isInSeason,
   manifestBookingSchema,
 } from '@/features/travel/logic/tripCalculator';
 
@@ -17,8 +21,6 @@ interface SplitDispatchManifestProps {
   readonly activeRoute: DestinationRoute;
   readonly onSelectRoute: (route: DestinationRoute) => void;
 }
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'October', 'November', 'December'];
 
 /**
  * 50/50 Edge-to-Edge Split Screen Trip Planner (Warm Aegean + Sunlit Travertine Ivory).
@@ -32,21 +34,22 @@ export function SplitDispatchManifest({
   const [guests, setGuests] = useState<number>(2);
   const [month, setMonth] = useState<string>('April');
   const [tier, setTier] = useState<TravelTier>('luxury');
-  const [addonIds, setAddonIds] = useState<string[]>(['visa-concierge']);
+  const [addonIds, setAddonIds] = useState<string[]>([]);
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [refCode, setRefCode] = useState<string | null>(null);
 
-  const distanceKm = haversineKm(hub.lat, hub.lng, activeRoute.lat, activeRoute.lng);
+  const local = isLocalTrip(hub, activeRoute);
+  const addons = useMemo(() => addonsFor(hub, activeRoute), [hub, activeRoute]);
+  const chosen = useMemo(() => addons.filter((a) => addonIds.includes(a.id)), [addons, addonIds]);
   const quote = useMemo(
-    () => calculateTripQuote(activeRoute, tier, guests, addonIds),
-    [activeRoute, tier, guests, addonIds],
+    () => calculateTripQuote(activeRoute, tier, guests, chosen.map((a) => a.id)),
+    [activeRoute, tier, guests, chosen],
   );
-  const addonLabels = useMemo(
-    () => TRIP_ADDONS.filter((a) => addonIds.includes(a.id)).map((a) => a.label),
-    [addonIds],
-  );
+
+  // A quote belongs to the trip it was made for, wherever on the page that trip is changed.
+  useEffect(() => setRefCode(null), [activeRoute.id, hub.code]);
 
   const toggleAddon = (id: string) => {
     setAddonIds((prev) =>
@@ -66,15 +69,15 @@ export function SplitDispatchManifest({
     setRefCode(`KRW-${activeRoute.code}-${Math.floor(1000 + Math.random() * 9000)}`);
   };
 
-  const whatsappHref = buildCorridorWhatsAppHref({
+  const whatsappHref = buildWhatsAppHref({
     route: activeRoute,
-    hub: hub.code,
-    distanceKm,
+    hub,
     guests,
     month,
     quote,
-    addonLabels,
-    travelerName: fullName || undefined,
+    addonLabels: chosen.map((a) => a.label),
+    travelerName: fullName.trim() || undefined,
+    phone: phone.trim() || undefined,
     referenceCode: refCode ?? undefined,
   });
 
@@ -84,41 +87,41 @@ export function SplitDispatchManifest({
         {/* LEFT 50%: Edge-to-Edge Full-Bleed Destination Photography */}
         <div className="relative min-h-[360px] overflow-hidden bg-[#0F202D] lg:min-h-[780px]">
           <img
-            src={activeRoute.image}
+            src={asset(activeRoute.image)}
             alt={activeRoute.name}
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0F202D]/94 via-[#0F202D]/30 to-[#0F202D]/35"
+            className="photo-shade absolute inset-0"
           />
 
           <div className="relative z-10 flex h-full flex-col justify-between p-6 text-[#FAF6EE] sm:p-12">
-            <span className="text-xs font-semibold tracking-wide text-[#F3C669]">
-              Bespoke Journey Summary · {hub.city} to {activeRoute.country}
+            <span className="text-sm font-semibold text-[#FAF6EE]">
+              {local ? `Starts in ${hub.city}` : `From ${hub.city}`} · {activeRoute.country}
             </span>
 
             <div className="mt-16 border-t border-[#FAF6EE]/25 pt-6">
               <h2 className="font-voyage text-4xl font-semibold leading-none text-[#FAF6EE] sm:text-5xl">
                 {activeRoute.name}
               </h2>
-              <p className="mt-2 text-sm text-[#FAF6EE]/80">
+              <p className="mt-2 text-sm text-[#FAF6EE]/95">
                 {activeRoute.tagline}
               </p>
 
               <dl className="num-tabular mt-6 grid grid-cols-3 gap-4 border-t border-[#FAF6EE]/22 pt-5 text-xs">
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Flight Time</dt>
-                  <dd className="mt-1 text-sm font-semibold">{activeRoute.flightTime}</dd>
+                  <dt className="text-[#FAF6EE]/80">In the air</dt>
+                  <dd className="mt-1 text-sm font-semibold">{local ? 'No flight' : `About ${flightTime(hub, activeRoute)}`}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Duration</dt>
-                  <dd className="mt-1 text-sm font-semibold">{activeRoute.days} Days</dd>
+                  <dt className="text-[#FAF6EE]/80">On the ground</dt>
+                  <dd className="mt-1 text-sm font-semibold">{activeRoute.days} days</dd>
                 </div>
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Distance</dt>
-                  <dd className="mt-1 text-sm font-semibold">{distanceKm.toLocaleString()} km</dd>
+                  <dt className="text-[#FAF6EE]/80">Best season</dt>
+                  <dd className="mt-1 text-sm font-semibold">{activeRoute.bestSeason}</dd>
                 </div>
               </dl>
             </div>
@@ -129,10 +132,10 @@ export function SplitDispatchManifest({
         <div className="bg-[#F7F2E8] px-6 py-12 text-[#1A1815] sm:px-12 lg:px-14 lg:py-16">
           <div className="mx-auto max-w-xl">
             <span className="text-xs font-semibold text-[#A46D24]">
-              Private Concierge Estimator
+              Price your trip
             </span>
             <h3 className="mt-1 font-voyage text-4xl font-semibold leading-tight text-[#1A1815] sm:text-5xl">
-              Tailor your escape.
+              Make it yours.
             </h3>
 
             <form onSubmit={handleDispatch} noValidate className="mt-8 space-y-6">
@@ -156,7 +159,7 @@ export function SplitDispatchManifest({
                   >
                     {DESTINATION_ROUTES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.name} ({r.days} Days)
+                        {r.name} ({r.days} days)
                       </option>
                     ))}
                   </select>
@@ -177,7 +180,7 @@ export function SplitDispatchManifest({
                   >
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>
-                        {m} 2027
+                        {m} 2027{isInSeason(m, activeRoute.bestSeason) ? ' (best season)' : ''}
                       </option>
                     ))}
                   </select>
@@ -199,13 +202,14 @@ export function SplitDispatchManifest({
                           onSelectHub(h.code);
                           setRefCode(null);
                         }}
-                        className={`min-h-[46px] text-xs font-semibold transition-colors ${
+                        aria-pressed={hub.code === h.code}
+                        className={`min-h-[46px] text-[11px] font-semibold sm:text-xs transition-colors ${
                           hub.code === h.code
                             ? 'bg-[#0F202D] text-[#FAF6EE]'
                             : 'text-[#1A1815]/75 hover:bg-[#1A1815]/6'
                         }`}
                       >
-                        {h.city.slice(0, 3)}
+                        {h.city}
                       </button>
                     ))}
                   </div>
@@ -228,7 +232,7 @@ export function SplitDispatchManifest({
                       <Minus className="h-4 w-4" />
                     </button>
                     <span className="num-tabular text-sm font-bold">
-                      {guests} {guests === 1 ? 'Guest' : 'Guests'}
+                      {guests} {guests === 1 ? 'guest' : 'guests'}
                     </span>
                     <button
                       type="button"
@@ -248,7 +252,7 @@ export function SplitDispatchManifest({
               {/* Stay Collection Tier */}
               <div>
                 <span className="block text-xs font-semibold text-[#655E53]">
-                  Hospitality Collection
+                  Where you stay
                 </span>
                 <div className="mt-2 grid grid-cols-3 border border-[#1A1815]/22">
                   {(
@@ -263,6 +267,7 @@ export function SplitDispatchManifest({
                       <button
                         key={t.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => {
                           setTier(t.id);
                           setRefCode(null);
@@ -284,15 +289,16 @@ export function SplitDispatchManifest({
               {/* Signature Add-ons */}
               <div>
                 <span className="block text-xs font-semibold text-[#655E53]">
-                  Private Experiences (Optional)
+                  Extras, if you like
                 </span>
                 <div className="mt-2 border-t border-[#1A1815]/14">
-                  {TRIP_ADDONS.map((addon) => {
+                  {addons.map((addon) => {
                     const checked = addonIds.includes(addon.id);
                     return (
                       <button
                         key={addon.id}
                         type="button"
+                        aria-pressed={checked}
                         onClick={() => toggleAddon(addon.id)}
                         className="flex min-h-[48px] w-full items-center justify-between gap-3 border-b border-[#1A1815]/14 py-2.5 text-left transition-colors hover:bg-[#1A1815]/[0.03]"
                       >
@@ -324,13 +330,13 @@ export function SplitDispatchManifest({
                 <div className="flex items-baseline justify-between gap-4">
                   <div>
                     <span className="block text-xs font-semibold text-[#655E53]">
-                      Estimated All-Inclusive Package
+                      Estimate, without flights
                     </span>
                     <span className="num-tabular text-xs text-[#655E53]">
-                      {formatPKR(quote.perGuestPKR)} per guest · {quote.tierLabel}
+                      {formatPKR(quote.perGuestPKR)} a guest · {quote.tierLabel}
                     </span>
                   </div>
-                  <span className="num-tabular font-voyage text-3xl font-bold text-[#0F202D] sm:text-4xl">
+                  <span className="num-tabular shrink-0 whitespace-nowrap font-voyage text-[1.7rem] font-bold text-[#0F202D] sm:text-4xl">
                     {formatPKR(quote.totalPKR)}
                   </span>
                 </div>
@@ -367,16 +373,16 @@ export function SplitDispatchManifest({
               </div>
 
               {errorMsg && (
-                <p className="text-xs font-semibold text-red-700">{errorMsg}</p>
+                <p role="alert" className="text-sm font-semibold text-red-700">{errorMsg}</p>
               )}
 
               {refCode && (
-                <div className="border-l-3 border-[#C88D32] bg-[#EFE8DA] px-4 py-3 text-sm text-[#1A1815]">
+                <div role="status" className="border-l-3 border-[#C88D32] bg-[#EFE8DA] px-4 py-3 text-sm text-[#1A1815]">
                   <span className="num-tabular block text-xs font-bold text-[#9A631B]">
-                    Your Trip Quote is Ready · Ref {refCode}
+                    Your quote is ready · {refCode}
                   </span>
                   <p className="mt-0.5 text-xs text-[#46413A]">
-                    Your {hub.city} to {activeRoute.name} plan is saved. Tap WhatsApp below to connect directly with our Islamabad travel specialist.
+                    This is a demo, so nothing was sent or saved. Send on WhatsApp opens the message ready to go, and you choose who gets it.
                   </p>
                 </div>
               )}
@@ -386,7 +392,7 @@ export function SplitDispatchManifest({
                   type="submit"
                   className="min-h-[52px] flex-1 bg-[#0F202D] px-6 text-xs font-bold tracking-wide text-[#FAF6EE] transition-colors hover:bg-[#19354A]"
                 >
-                  {refCode ? 'Update Trip Quote' : 'Lock This Trip Quote'}
+                  {refCode ? 'Update my quote' : 'Get my quote'}
                 </button>
 
                 <a

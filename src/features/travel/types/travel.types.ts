@@ -33,7 +33,6 @@ export interface DestinationRoute {
   readonly description: string;
   readonly image: string;
   readonly days: number;
-  readonly flightTime: string;
   readonly bestSeason: string;
   readonly climate: string;
   readonly pricePKR: number;
@@ -48,4 +47,6 @@ export interface TripAddon {
   readonly label: string;
   readonly subtext: string;
   readonly pricePKR: number;
+  /** Offered only when the trip leaves the country it starts in */
+  readonly abroadOnly?: boolean;
 }

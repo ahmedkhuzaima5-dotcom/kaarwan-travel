@@ -47,6 +47,7 @@ export function buildGreatCircleArc(
   toLat: number,
   toLng: number,
   segments = 44,
+  lift?: number,
 ): readonly Vec3[] {
   const a = latLngToVec3(fromLat, fromLng, 1);
   const b = latLngToVec3(toLat, toLng, 1);
@@ -55,7 +56,7 @@ export function buildGreatCircleArc(
   const sinOmega = Math.sin(omega);
 
   // Arc peak height scales smoothly with angular distance
-  const maxLift = Math.min(0.32, Math.max(0.08, (omega / Math.PI) * 0.45));
+  const maxLift = lift ?? Math.min(0.34, Math.max(0.05, (omega / Math.PI) * 0.62));
   const points: Vec3[] = [];
 
   for (let i = 0; i <= segments; i++) {

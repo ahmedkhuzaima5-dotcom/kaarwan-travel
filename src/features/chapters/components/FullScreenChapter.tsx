@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { DESTINATION_ROUTES } from '@/features/travel/data/travelData';
 import type { DestinationRoute, HubLocation } from '@/features/travel/types/travel.types';
-import { haversineKm } from '@/features/globe/logic/geoMath';
+import { flightSummary, isLocalTrip, shortName } from '@/features/travel/logic/flights';
 import { formatPKR } from '@/features/travel/logic/tripCalculator';
+import { asset } from '@/lib/asset';
 
 interface FullScreenChapterProps {
   readonly hub: HubLocation;
@@ -25,7 +26,6 @@ export function FullScreenChapter({
     setSelectedDay(1);
   }, [activeRoute.id]);
 
-  const distanceKm = haversineKm(hub.lat, hub.lng, activeRoute.lat, activeRoute.lng);
   const activeDayItem =
     activeRoute.itinerary.find((d) => d.day === selectedDay) ?? activeRoute.itinerary[0];
 
@@ -69,12 +69,12 @@ export function FullScreenChapter({
         <AnimatePresence mode="sync">
           <motion.img
             key={activeRoute.id}
-            src={activeRoute.image}
+            src={asset(activeRoute.image)}
             alt={`${activeRoute.name} — ${activeRoute.country}`}
-            initial={{ opacity: 0, scale: 1.04 }}
+            initial={{ opacity: 0, scale: 1.08 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ opacity: { duration: 0.6 }, scale: { duration: 2.4, ease: [0.22, 1, 0.36, 1] } }}
             className="absolute inset-0 h-full w-full object-cover"
           />
         </AnimatePresence>
@@ -82,14 +82,14 @@ export function FullScreenChapter({
         {/* Warm Sunlit-Dusk Scrim for Natural Editorial Contrast */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0F202D]/92 via-[#0F202D]/35 to-[#0F202D]/20"
+          className="photo-shade absolute inset-0"
         />
 
         <div className="relative z-10 mx-auto flex min-h-[76dvh] max-w-[1440px] flex-col justify-between px-4 py-10 text-[#FAF6EE] sm:px-8 sm:py-14">
           {/* Top Editorial Location Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-medium tracking-wide text-[#FAF6EE]/90">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-sm font-semibold text-[#FAF6EE]">
             <span>
-              Destination {activeRoute.indexCode} of 08 — {activeRoute.country}
+              {activeRoute.country}
             </span>
             <span>{activeRoute.climate} · Best {activeRoute.bestSeason}</span>
           </div>
@@ -103,7 +103,7 @@ export function FullScreenChapter({
                   {activeRoute.chapterEmphasis}
                 </span>
               </h2>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#FAF6EE]/88 sm:text-lg">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#FAF6EE] sm:text-lg">
                 {activeRoute.description}
               </p>
             </div>
@@ -111,25 +111,25 @@ export function FullScreenChapter({
             <div className="lg:col-span-5">
               <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#FAF6EE]/28 pt-5 text-xs">
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Journey Route</dt>
+                  <dt className="text-[#FAF6EE]/80">Your journey</dt>
                   <dd className="num-tabular mt-1 text-sm font-semibold text-[#FAF6EE]">
-                    {hub.city} to {activeRoute.name.split(' ')[0]} ({distanceKm.toLocaleString()} km)
+                    {isLocalTrip(hub, activeRoute) ? `Starts in ${hub.city}` : `${hub.city} to ${shortName(activeRoute)}`}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Duration &amp; Flight</dt>
+                  <dt className="text-[#FAF6EE]/80">In the air</dt>
                   <dd className="num-tabular mt-1 text-sm font-semibold text-[#FAF6EE]">
-                    {activeRoute.days} Days · {activeRoute.flightTime}
+                    {flightSummary(hub, activeRoute)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Starting Package</dt>
+                  <dt className="text-[#FAF6EE]/80">{activeRoute.days} days, without flights</dt>
                   <dd className="num-tabular mt-1 text-sm font-semibold text-[#F3C669]">
-                    {formatPKR(activeRoute.pricePKR)} / guest
+                    From {formatPKR(activeRoute.pricePKR)} a guest
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#FAF6EE]/60">Signature Experience</dt>
+                  <dt className="text-[#FAF6EE]/80">Included</dt>
                   <dd className="mt-1 text-sm text-[#FAF6EE]/95">
                     {activeRoute.highlights[0]}
                   </dd>
@@ -140,9 +140,9 @@ export function FullScreenChapter({
                 <button
                   type="button"
                   onClick={onConfigureRoute}
-                  className="inline-flex min-h-[52px] w-full items-center justify-between bg-[#E0AB4B] px-6 text-xs font-bold tracking-wide text-[#0F202D] transition-colors hover:bg-[#F3C669] sm:w-auto sm:gap-6"
+                  className="inline-flex min-h-[52px] w-full items-center justify-between bg-[#E0AB4B] px-6 text-sm font-bold text-[#0F202D] transition-colors hover:bg-[#F3C669] sm:w-auto sm:gap-6"
                 >
-                  <span>Tailor {activeRoute.name} Escape</span>
+                  <span>Plan {activeRoute.name}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -152,15 +152,15 @@ export function FullScreenChapter({
       </div>
 
       {/* Warm Travertine Ivory Day-by-Day Itinerary Strip (Inviting Daylight Contrast!) */}
-      <div className="bg-[#F7F2E8] py-14 text-[#1A1815] sm:py-20">
+      <div className="bg-contours bg-[#F7F2E8] py-14 text-[#1A1815] sm:py-20">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <div className="flex flex-col justify-between gap-4 border-b border-[#1A1815]/14 pb-6 sm:flex-row sm:items-end">
             <div>
               <span className="text-xs font-semibold text-[#A46D24]">
-                Curated Daily Pace
+                Day by day
               </span>
               <h3 className="mt-1 font-voyage text-4xl font-semibold text-[#1A1815] sm:text-5xl">
-                {activeRoute.days}-Day {activeRoute.name} Itinerary
+                {activeRoute.name} in {activeRoute.days} days
               </h3>
             </div>
 
@@ -197,7 +197,7 @@ export function FullScreenChapter({
                     <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#C88D32]" />
                   )}
                   <span className="num-tabular text-[11px] font-semibold text-[#A46D24]">
-                    Day 0{item.day}
+                    Day {item.day}
                   </span>
                   <span className="mt-0.5 line-clamp-1 text-sm font-semibold">{item.title}</span>
                 </button>
@@ -210,7 +210,7 @@ export function FullScreenChapter({
             <div className="grid grid-cols-1 gap-6 pt-8 md:grid-cols-12">
               <div className="md:col-span-4">
                 <span className="num-tabular text-xs font-semibold text-[#A46D24]">
-                  Day 0{activeDayItem.day} of 0{activeRoute.days}
+                  Day {activeDayItem.day} of {activeRoute.days}
                 </span>
                 <h4 className="mt-1.5 font-voyage text-3xl font-semibold leading-tight text-[#1A1815] sm:text-4xl">
                   {activeDayItem.title}

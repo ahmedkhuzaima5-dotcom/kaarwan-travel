@@ -1,6 +1,7 @@
 import { DESTINATION_ROUTES } from '@/features/travel/data/travelData';
 import type { DestinationRoute } from '@/features/travel/types/travel.types';
 import { formatPKRShort } from '@/features/travel/logic/tripCalculator';
+import { asset } from '@/lib/asset';
 
 interface CinemaFilmstripProps {
   readonly activeRoute: DestinationRoute;
@@ -15,7 +16,7 @@ export function CinemaFilmstrip({
   onPickFilmFrame,
 }: CinemaFilmstripProps) {
   return (
-    <section id="filmstrip" className="scroll-mt-16 border-t border-[#1A1815]/12 bg-[#EFE8DA] py-16 text-[#1A1815] sm:py-20">
+    <section id="filmstrip" className="scroll-mt-16 border-t border-[#1A1815]/12 bg-contours bg-[#EFE8DA] py-16 text-[#1A1815] sm:py-20">
       <div className="mx-auto mb-8 flex max-w-[1440px] flex-col justify-between gap-4 px-4 sm:flex-row sm:items-end sm:px-8">
         <div>
           <span className="text-xs font-semibold text-[#A46D24]">
@@ -26,7 +27,7 @@ export function CinemaFilmstrip({
           </h2>
         </div>
         <p className="max-w-sm text-sm text-[#655E53]">
-          Select any photograph to spin the 3D globe directly to its destination and open its daily itinerary.
+          Pick a photograph to open that trip, day by day.
         </p>
       </div>
 
@@ -42,7 +43,7 @@ export function CinemaFilmstrip({
               className="group relative aspect-[3/4] w-[260px] shrink-0 overflow-hidden bg-[#0F202D] text-left sm:w-[315px]"
             >
               <img
-                src={route.image}
+                src={asset(route.image)}
                 alt={`${route.name} — ${route.country}`}
                 loading="lazy"
                 decoding="async"
@@ -50,14 +51,11 @@ export function CinemaFilmstrip({
                   selected ? 'brightness-100' : 'brightness-90 group-hover:brightness-100'
                 }`}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0F202D]/92 via-[#0F202D]/15 to-[#0F202D]/50" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0F202D]/92 via-[#0F202D]/15 to-[#0F202D]/70" />
 
               {/* Top Index & Season */}
               <div className="num-tabular absolute inset-x-4 top-4 flex items-center justify-between text-xs font-medium text-[#FAF6EE]/95">
-                <span>{route.indexCode}</span>
-                <span className={selected ? 'font-semibold text-[#F3C669]' : 'text-[#FAF6EE]/80'}>
-                  {route.days} Days
-                </span>
+                <span className={selected ? 'font-semibold text-[#F3C669]' : ''}>{route.days} days</span>
               </div>
 
               {selected && (
@@ -72,7 +70,7 @@ export function CinemaFilmstrip({
                 <span className="mt-1 block font-voyage text-[1.75rem] font-semibold leading-none text-[#FAF6EE]">
                   {route.name}
                 </span>
-                <span className="mt-1 block text-xs text-[#FAF6EE]/75">
+                <span className="mt-1 block text-xs text-[#FAF6EE]/90">
                   {route.country}
                 </span>
               </div>
