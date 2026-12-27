@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Warm Aegean Dusk & Sunlit Travertine Luxury Travel Palette */
+  --aegean-deep: #0f202d;
+  --aegean-mid: #162c3d;
+  --travertine: #f7f2e8;
+  --sand-soft: #efe8da;
+  --espresso-ink: #1a1815;
+  --warm-muted: #655e53;
+
+  /* Dynamic Journey Accent (Warm Luxury Tones — Never Neon/Cyberpunk) */
+  --journey-gold: #e0ab4b;
+  --journey-accent: #4ecdc4;
+  --journey-accent-deep: #137a76;
+}
+
+[data-corridor='alpine'] {
+  --journey-accent: #7ec4e6;
+  --journey-accent-deep: #24688c;
+}
+
+[data-corridor='emerald'] {
+  --journey-accent: #66c2a5;
+  --journey-accent-deep: #1f6f5b;
+}
+
+[data-corridor='amber'] {
+  --journey-accent: #e5a94c;
+  --journey-accent-deep: #b36b22;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--aegean-deep);
+    color: var(--travertine);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-voyage {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Warm subtle ambient sunlit dusk backdrop for the 3D globe hero */
+.bg-voyage-dusk {
+  background:
+    radial-gradient(65% 60% at 72% 46%, rgba(224, 171, 75, 0.12), transparent 68%),
+    radial-gradient(55% 55% at 18% 15%, rgba(44, 130, 148, 0.22), transparent 65%),
+    linear-gradient(165deg, #122636 0%, #0d1d29 55%, #09151f 100%);
+}
+
+/* Sleek horizontal filmstrip scrollbar */
+.filmstrip-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 24, 21, 0.24) transparent;
+}
+
+.filmstrip-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.filmstrip-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.filmstrip-scroll::-webkit-scrollbar-thumb {
+  background: rgba(26, 24, 21, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
